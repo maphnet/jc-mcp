@@ -6,6 +6,7 @@ export interface LeanParent {
 
 export interface LeanIssue {
   key: string;
+  url: string;
   summary: string;
   description: string | null;
   status: string;

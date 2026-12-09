@@ -22,6 +22,7 @@ function fakeClient() {
     },
     jiraPut,
     toJqlDate: async () => null,
+    getSiteUrl: () => "https://test.atlassian.net",
   } as unknown as AtlassianClient;
   return { client, jiraPut };
 }

@@ -52,6 +52,7 @@ export async function handleGetIssue(
 
   const lean: LeanIssue = {
     key: raw.key,
+    url: `${client.getSiteUrl()}/browse/${raw.key}`,
     summary: fields.summary ?? "",
     description: fields.description
       ? adfToMarkdown(fields.description)
@@ -86,7 +87,7 @@ export function register(server: McpServer, client: AtlassianClient): void {
     {
       title: "Get Jira Issue",
       description:
-        "Fetch a Jira issue by key. Returns lean fields: key, summary, description (markdown), status, type, parent ({key, summary, type} or null), priority, assignee, reporter ({displayName, accountId} or null), labels, updated (ISO), updatedJql (updated floored to the minute in your Jira timezone, for JQL `updated > \"...\"` polling; at-least-once, dedupe; null if unavailable), comments (id, author, authorAccountId, body, created, updated), attachments (id, filename, mimeType, size, content URL). Attachment content URLs require Jira authentication.",
+        "Fetch a Jira issue by key. Returns lean fields: key, url (browse link), summary, description (markdown), status, type, parent ({key, summary, type} or null), priority, assignee, reporter ({displayName, accountId} or null), labels, updated (ISO), updatedJql (updated floored to the minute in your Jira timezone, for JQL `updated > \"...\"` polling; at-least-once, dedupe; null if unavailable), comments (id, author, authorAccountId, body, created, updated), attachments (id, filename, mimeType, size, content URL). Attachment content URLs require Jira authentication.",
       inputSchema,
       annotations: {
         readOnlyHint: true,
