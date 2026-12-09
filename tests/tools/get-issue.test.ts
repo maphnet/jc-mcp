@@ -94,6 +94,7 @@ describe("jcm_getIssue", () => {
     // Verify the lean response shape
     const parsed = JSON.parse(result);
     expect(parsed.key).toBe("TEST-1");
+    expect(parsed.url).toBe("https://test.atlassian.net/browse/TEST-1");
     expect(parsed.summary).toBe("Fix login bug");
     expect(parsed.description).toBe("The login page crashes on submit.");
     expect(parsed.status).toBe("In Progress");
