@@ -20,7 +20,7 @@ const inputSchema = z.object({
     .array(z.enum(["description", "comments"]))
     .min(1)
     .optional()
-    .describe("Which content to include (default both). key, summary, type, status, parent are always returned"),
+    .describe("Which content to include (default both). key, summary, type, status, parent, created are always returned"),
   maxDescriptionChars: z
     .number()
     .int()
@@ -52,7 +52,7 @@ export async function handleGetIssues(
   const maxDescription = params.maxDescriptionChars ?? DEFAULT_DESCRIPTION_CHARS;
   const maxComment = params.maxCommentChars ?? DEFAULT_COMMENT_CHARS;
 
-  const fields = ["summary", "issuetype", "status", "parent"];
+  const fields = ["summary", "issuetype", "status", "parent", "created"];
   if (want.has("description")) fields.push("description");
   if (want.has("comments")) fields.push("comment");
 
@@ -86,6 +86,7 @@ export async function handleGetIssues(
       type: f.issuetype?.name ?? "",
       status: f.status?.name ?? "",
       parent: toLeanParent(f.parent),
+      created: f.created ?? "",
     };
     // Jira resolves a moved/renamed key on direct GET; keep the requested key and expose the current one.
     if (issue.key !== key) entry.movedTo = issue.key;
@@ -144,7 +145,7 @@ export function register(server: McpServer, client: AtlassianClient): void {
     {
       title: "Get Jira Issues (batch)",
       description:
-        `Batch-read up to 50 Jira issues in one call (one JQL search, plus one GET per key the search omits). Returns an array in request order, one entry per unique key: {key, summary, type, status, parent ({key, summary, type} or null), description (markdown or null), comments: [{author, body, created}], commentsTotal?}. fields selects description and/or comments (default both). Descriptions are capped at maxDescriptionChars (default ${DEFAULT_DESCRIPTION_CHARS}), comment bodies at maxCommentChars (default ${DEFAULT_COMMENT_CHARS}); cut text ends with "… [truncated, N chars total]". Only the ${MAX_COMMENTS} most recent comments are returned (oldest first); commentsTotal appears when more exist. A key that is missing or not visible to you returns {key, error} instead of being dropped. A moved/renamed key returns the issue under the requested key plus movedTo (current key). Use jcm_getIssue for full detail on one issue.`,
+        `Batch-read up to 50 Jira issues in one call (one JQL search, plus one GET per key the search omits). Returns an array in request order, one entry per unique key: {key, summary, type, status, parent ({key, summary, type} or null), created (ISO), description (markdown or null), comments: [{author, body, created}], commentsTotal?}. fields selects description and/or comments (default both). Descriptions are capped at maxDescriptionChars (default ${DEFAULT_DESCRIPTION_CHARS}), comment bodies at maxCommentChars (default ${DEFAULT_COMMENT_CHARS}); cut text ends with "… [truncated, N chars total]". Only the ${MAX_COMMENTS} most recent comments are returned (oldest first); commentsTotal appears when more exist. A key that is missing or not visible to you returns {key, error} instead of being dropped. A moved/renamed key returns the issue under the requested key plus movedTo (current key). Use jcm_getIssue for full detail on one issue.`,
       inputSchema,
       annotations: {
         readOnlyHint: true,

@@ -65,6 +65,7 @@ describe("jcm_getIssues", () => {
           issuetype: { name: "Bug" },
           status: { name: "Done" },
           parent: { key: "E-1", fields: { summary: "Epic", issuetype: { name: "Epic" } } },
+          created: "2026-10-02T09:00:00.000+0000",
           description: null,
           comment: { total: 0, comments: [] },
         },
@@ -83,6 +84,7 @@ describe("jcm_getIssues", () => {
         type: "Bug",
         status: "Done",
         parent: { key: "E-1", summary: "Epic", type: "Epic" },
+        created: "2026-10-02T09:00:00.000+0000",
         description: null,
         comments: [],
       },
@@ -92,6 +94,7 @@ describe("jcm_getIssues", () => {
         type: "Task",
         status: "Open",
         parent: null,
+        created: "",
         description: "alpha desc",
         comments: [],
       },
@@ -103,7 +106,7 @@ describe("jcm_getIssues", () => {
     expect(url.pathname).toContain("/rest/api/3/search/jql");
     expect(url.searchParams.get("jql")).toBe("key in (B-2, A-1, C-3)");
     expect(url.searchParams.get("fields")).toBe(
-      "summary,issuetype,status,parent,description,comment"
+      "summary,issuetype,status,parent,created,description,comment"
     );
     expect(url.searchParams.get("maxResults")).toBe("50");
   });
@@ -170,7 +173,7 @@ describe("jcm_getIssues", () => {
     );
 
     expect(requestUrl().searchParams.get("fields")).toBe(
-      "summary,issuetype,status,parent,description"
+      "summary,issuetype,status,parent,created,description"
     );
     expect(a.description).toBe("hello… [truncated, 11 chars total]");
     expect(a).not.toHaveProperty("comments");
@@ -193,17 +196,17 @@ describe("jcm_getIssues", () => {
     jiraReturns([{ key: "A-1", fields: { summary: "One" } }]);
     fetchSpy.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ key: "NEW-1", fields: { summary: "Moved" } }),
+      json: async () => ({ key: "NEW-1", fields: { summary: "Moved", created: "2026-09-01T08:00:00.000+0000" } }),
     });
 
     const [a, moved] = JSON.parse(await handleGetIssues(client, { issueKeys: ["A-1", "OLD-1"] }));
 
     expect(a).not.toHaveProperty("movedTo");
-    expect(moved).toMatchObject({ key: "OLD-1", movedTo: "NEW-1", summary: "Moved" });
+    expect(moved).toMatchObject({ key: "OLD-1", movedTo: "NEW-1", summary: "Moved", created: "2026-09-01T08:00:00.000+0000" });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     const url = new URL(String(fetchSpy.mock.calls[1][0]));
     expect(url.pathname).toBe("/rest/api/3/issue/OLD-1");
-    expect(url.searchParams.get("fields")).toBe("summary,issuetype,status,parent,description,comment");
+    expect(url.searchParams.get("fields")).toBe("summary,issuetype,status,parent,created,description,comment");
   });
 
   it("makes no fallback GET when the search returns every key", async () => {
