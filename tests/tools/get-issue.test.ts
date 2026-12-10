@@ -194,6 +194,7 @@ describe("jcm_getIssue", () => {
   const watchedIssue = {
     key: "TEST-1",
     fields: {
+      created: "2026-07-01T10:00:00.000+0000",
       updated: "2026-08-10T23:45:30.000+0000",
       comment: {
         comments: [
@@ -217,6 +218,8 @@ describe("jcm_getIssue", () => {
 
     expect(new URL(fetchSpy.mock.calls[0][0]).searchParams.get("fields")?.split(",")).toContain("updated");
     expect(parsed.updated).toBe("2026-08-10T23:45:30.000+0000");
+    expect(parsed.created).toBe("2026-07-01T10:00:00.000+0000");
+    expect(new URL(fetchSpy.mock.calls[0][0]).searchParams.get("fields")?.split(",")).toContain("created");
     // 23:45 UTC is 01:45 next day in Berlin (CEST); seconds floored away.
     expect(parsed.updatedJql).toBe("2026-08-11 01:45");
     expect(parsed.comments).toEqual([
@@ -300,6 +303,7 @@ describe("jcm_getIssue", () => {
     const { handleGetIssue } = await import("../../src/tools/get-issue.js");
     const parsed = JSON.parse(await handleGetIssue(client, { issueKey: "TEST-1" }));
 
+    expect(parsed.created).toBe("");
     expect(parsed.updated).toBe("");
     expect(parsed.updatedJql).toBeNull();
     expect(myselfCalls()).toBe(0);

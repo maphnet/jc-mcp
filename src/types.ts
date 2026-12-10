@@ -16,6 +16,7 @@ export interface LeanIssue {
   assignee: string | null;
   reporter: { displayName: string; accountId: string } | null;
   labels: string[];
+  created: string;
   updated: string;
   updatedJql: string | null;
   comments: LeanComment[];
@@ -66,6 +67,7 @@ export interface LeanSearchResult {
   type: string;
   parent: LeanParent | null;
   assignee: string | null;
+  created: string;
   updated: string;
   updatedJql: string | null;
 }

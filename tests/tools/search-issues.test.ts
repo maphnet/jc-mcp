@@ -61,8 +61,8 @@ describe("jcm_searchIssues", () => {
     const parsed = JSON.parse(result);
     expect(parsed.total).toBe(2);
     expect(parsed.issues).toEqual([
-      { key: "TEST-1", summary: "First issue", status: "Open", assignee: "Alice", type: "", parent: null, updated: "", updatedJql: null },
-      { key: "TEST-2", summary: "Second issue", status: "Done", assignee: null, type: "", parent: null, updated: "", updatedJql: null },
+      { key: "TEST-1", summary: "First issue", status: "Open", assignee: "Alice", type: "", parent: null, created: "", updated: "", updatedJql: null },
+      { key: "TEST-2", summary: "Second issue", status: "Done", assignee: null, type: "", parent: null, created: "", updated: "", updatedJql: null },
     ]);
 
     // Verify it used the /search/jql endpoint with selective fields
@@ -173,7 +173,7 @@ describe("jcm_searchIssues", () => {
             json: async () => ({
               total: 2,
               issues: [
-                { key: "TEST-1", fields: { summary: "A", updated: "2026-08-10T23:45:30.000+0000" } },
+                { key: "TEST-1", fields: { summary: "A", created: "2026-07-01T10:00:00.000+0000", updated: "2026-08-10T23:45:30.000+0000" } },
                 { key: "TEST-2", fields: { summary: "B", updated: "2026-01-15T08:05:59.999+0000" } },
               ],
             }),
@@ -184,6 +184,8 @@ describe("jcm_searchIssues", () => {
     const parsed = JSON.parse(await handleSearchIssues(client, { jql: "key = TEST-1" }));
 
     expect(new URL(fetchSpy.mock.calls[0][0]).searchParams.get("fields")?.split(",")).toContain("updated");
+    expect(new URL(fetchSpy.mock.calls[0][0]).searchParams.get("fields")?.split(",")).toContain("created");
+    expect(parsed.issues.map((i: any) => i.created)).toEqual(["2026-07-01T10:00:00.000+0000", ""]);
     expect(parsed.issues.map((i: any) => [i.updated, i.updatedJql])).toEqual([
       ["2026-08-10T23:45:30.000+0000", "2026-08-11 01:45"],
       ["2026-01-15T08:05:59.999+0000", "2026-01-15 09:05"],

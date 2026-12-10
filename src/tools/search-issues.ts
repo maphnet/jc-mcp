@@ -4,7 +4,7 @@ import { AtlassianClient } from "../client.js";
 import type { LeanSearchResult } from "../types.js";
 import { toLeanParent } from "../lean-parent.js";
 
-const SEARCH_FIELDS = "summary,status,assignee,updated,issuetype,parent";
+const SEARCH_FIELDS = "summary,status,assignee,created,updated,issuetype,parent";
 
 const inputSchema = z.object({
   jql: z.string().describe("JQL query string"),
@@ -56,6 +56,7 @@ export async function handleSearchIssues(
         type: issue.fields?.issuetype?.name ?? "",
         parent: toLeanParent(issue.fields?.parent),
         assignee: issue.fields?.assignee?.displayName ?? null,
+        created: issue.fields?.created ?? "",
         updated,
         updatedJql: await client.toJqlDate(updated),
       };
@@ -71,7 +72,7 @@ export function register(server: McpServer, client: AtlassianClient): void {
     {
       title: "Search Jira Issues",
       description:
-        "Search Jira issues using JQL. Returns {total, issues: [{key, summary, status, type, parent, assignee, updated, updatedJql}]}. parent is {key, summary, type} or null. updatedJql is the issue's updated time floored to the minute in your Jira timezone; poll with `key = X AND updated > \"<updatedJql>\"` (at-least-once, dedupe). Zero results are validated: invalid JQL values (unknown issue type, missing parent, etc.) return an error instead of an empty list.",
+        "Search Jira issues using JQL. Returns {total, issues: [{key, summary, status, type, parent, assignee, created, updated, updatedJql}]}. parent is {key, summary, type} or null. updatedJql is the issue's updated time floored to the minute in your Jira timezone; poll with `key = X AND updated > \"<updatedJql>\"` (at-least-once, dedupe). Zero results are validated: invalid JQL values (unknown issue type, missing parent, etc.) return an error instead of an empty list.",
       inputSchema,
       annotations: {
         readOnlyHint: true,
