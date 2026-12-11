@@ -25,8 +25,16 @@ const NO_SPRINTS = /^Jira API error 400:.*does not support sprints/is;
  */
 export async function getSprints(client: AtlassianClient, boardId: number, state: string): Promise<Sprint[] | null> {
   try {
-    const res = await client.jiraGet<{ values: Sprint[] }>(`/rest/agile/1.0/board/${boardId}/sprint`, { state });
-    return res.values;
+    const sprints: Sprint[] = [];
+    for (;;) {
+      const res = await client.jiraGet<{ values: Sprint[]; isLast?: boolean }>(`/rest/agile/1.0/board/${boardId}/sprint`, {
+        state,
+        startAt: String(sprints.length),
+      });
+      sprints.push(...res.values);
+      // Missing isLast is treated as the last page.
+      if (res.isLast !== false || res.values.length === 0) return sprints;
+    }
   } catch (err) {
     if (err instanceof Error && NO_SPRINTS.test(err.message)) return null;
     throw err;

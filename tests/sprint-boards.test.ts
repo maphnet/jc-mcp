@@ -90,6 +90,19 @@ describe("sprint-boards", () => {
       expect(url.searchParams.get("state")).toBe("active,future");
     });
 
+    it("follows isLast across pages using startAt", async () => {
+      const a = { id: 1, name: "A" };
+      const b = { id: 2, name: "B" };
+      fetchSpy
+        .mockResolvedValueOnce(json({ values: [a], isLast: false }))
+        .mockResolvedValueOnce(json({ values: [b], isLast: true }));
+
+      expect(await getSprints(client, 8, "future")).toEqual([a, b]);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(new URL(fetchSpy.mock.calls[0][0]).searchParams.get("startAt")).toBe("0");
+      expect(new URL(fetchSpy.mock.calls[1][0]).searchParams.get("startAt")).toBe("1");
+    });
+
     it("returns null when the board does not support sprints", async () => {
       fetchSpy.mockResolvedValueOnce(noSprints());
 
