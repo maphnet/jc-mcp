@@ -17,6 +17,12 @@ const json = (body: unknown) => ({
   json: async () => body,
 });
 
+const noSprints = () => ({
+  ok: false,
+  status: 400,
+  text: async () => JSON.stringify({ errorMessages: ["The board does not support sprints"], errors: {} }),
+});
+
 describe("jcm_addToActiveSprint", () => {
   let fetchSpy: ReturnType<typeof vi.fn>;
   let client: AtlassianClient;
@@ -45,7 +51,7 @@ describe("jcm_addToActiveSprint", () => {
     expect(posts()).toHaveLength(0);
   });
 
-  it("skips when the project has no scrum board", async () => {
+  it("skips when the project has no board", async () => {
     fetchSpy
       .mockResolvedValueOnce(json({ fields: { sprint: null } }))
       .mockResolvedValueOnce(json({ values: [] }));
@@ -56,14 +62,18 @@ describe("jcm_addToActiveSprint", () => {
     const url = fetchSpy.mock.calls[1][0];
     expect(url).toContain("/rest/agile/1.0/board");
     expect(url).toContain("projectKeyOrId=TEST");
-    expect(url).toContain("type=scrum");
+    expect(url).not.toContain("type=");
     expect(posts()).toHaveLength(0);
   });
 
-  it("returns candidates when there are multiple scrum boards", async () => {
+  it("returns candidates when there are multiple sprint boards", async () => {
     fetchSpy
       .mockResolvedValueOnce(json({ fields: {} }))
-      .mockResolvedValueOnce(json({ values: [{ id: 1, name: "A", type: "scrum" }, { id: 2, name: "B" }] }));
+      .mockResolvedValueOnce(
+        json({ values: [{ id: 1, name: "A", type: "scrum" }, { id: 2, name: "B", type: "simple" }] })
+      )
+      .mockResolvedValueOnce(json({ values: [] }))
+      .mockResolvedValueOnce(json({ values: [{ id: 5, name: "S5" }] }));
 
     const result = JSON.parse(await handleAddToActiveSprint(client, { issueKey: "TEST-1" }));
 
@@ -106,7 +116,7 @@ describe("jcm_addToActiveSprint", () => {
   it("adds the issue to the single active sprint of the discovered board", async () => {
     fetchSpy
       .mockResolvedValueOnce(json({ fields: {} }))
-      .mockResolvedValueOnce(json({ values: [{ id: 4, name: "Board" }] }))
+      .mockResolvedValueOnce(json({ values: [{ id: 4, name: "Board", type: "scrum" }] }))
       .mockResolvedValueOnce(json({ values: [{ id: 42, name: "Sprint 42" }] }))
       .mockResolvedValueOnce({ ok: true, status: 204 });
 
@@ -146,5 +156,66 @@ describe("jcm_addToActiveSprint", () => {
 
     expect(result).toMatchObject({ ok: true, sprintId: 42, boardId: 9 });
     expect(fetchSpy.mock.calls[1][0]).toContain("/rest/agile/1.0/board/9/sprint");
+  });
+
+  it("adds the issue to the active sprint of a team-managed (simple) board with sprints", async () => {
+    fetchSpy
+      .mockResolvedValueOnce(json({ fields: { sprint: null } }))
+      .mockResolvedValueOnce(json({ values: [{ id: 8, name: "LC board", type: "simple" }] }))
+      .mockResolvedValueOnce(json({ values: [{ id: 1353, name: "LC Sprint" }] }))
+      .mockResolvedValueOnce({ ok: true, status: 204 });
+
+    const result = JSON.parse(await handleAddToActiveSprint(client, { issueKey: "LC-1" }));
+
+    expect(result).toEqual({ ok: true, key: "LC-1", sprintId: 1353, sprintName: "LC Sprint", boardId: 8 });
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(fetchSpy.mock.calls[2][0]).toContain("/rest/agile/1.0/board/8/sprint");
+    const [url, opts] = fetchSpy.mock.calls[3];
+    expect(url).toContain("/rest/agile/1.0/sprint/1353/issue");
+    expect(opts.method).toBe("POST");
+  });
+
+  it("skips a team-managed (simple) board without sprints", async () => {
+    fetchSpy
+      .mockResolvedValueOnce(json({ fields: { sprint: null } }))
+      .mockResolvedValueOnce(json({ values: [{ id: 4, name: "DS board", type: "simple" }] }))
+      .mockResolvedValueOnce(noSprints());
+
+    const result = JSON.parse(await handleAddToActiveSprint(client, { issueKey: "DS-1" }));
+
+    expect(result).toEqual({ ok: true, skipped: "no-scrum-board" });
+    expect(posts()).toHaveLength(0);
+  });
+
+  it("ignores kanban boards", async () => {
+    fetchSpy
+      .mockResolvedValueOnce(json({ fields: {} }))
+      .mockResolvedValueOnce(json({ values: [{ id: 3, name: "Kanban", type: "kanban" }] }));
+
+    const result = JSON.parse(await handleAddToActiveSprint(client, { issueKey: "TEST-1" }));
+
+    expect(result).toEqual({ ok: true, skipped: "no-scrum-board" });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips when the explicit boardId does not support sprints", async () => {
+    fetchSpy
+      .mockResolvedValueOnce(json({ fields: {} }))
+      .mockResolvedValueOnce(noSprints());
+
+    const result = JSON.parse(await handleAddToActiveSprint(client, { issueKey: "TEST-1", boardId: 4 }));
+
+    expect(result).toEqual({ ok: true, skipped: "no-scrum-board" });
+    expect(posts()).toHaveLength(0);
+  });
+
+  it("propagates non-sprint errors from the board probe", async () => {
+    fetchSpy
+      .mockResolvedValueOnce(json({ fields: {} }))
+      .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "boom" });
+
+    await expect(handleAddToActiveSprint(client, { issueKey: "TEST-1", boardId: 4 })).rejects.toThrow(
+      "Jira API error 500"
+    );
   });
 });
