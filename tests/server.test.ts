@@ -19,12 +19,13 @@ describe("createServer", () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name);
 
-    expect(names).toHaveLength(27);
+    expect(names).toHaveLength(28);
     expect(names).toContain("jcm_getIssue");
     expect(names).toContain("jcm_getIssues");
     expect(names).toContain("jcm_addToActiveSprint");
     expect(names).toContain("jcm_listSprints");
     expect(names).toContain("jcm_moveToSprint");
+    expect(names).toContain("jcm_moveToBoard");
     expect(names).toContain("jcm_getIssueChangelog");
     expect(names).toContain("jcm_getAttachmentDownloadLink");
     expect(names).toContain("jcm_editIssue");

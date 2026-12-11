@@ -10,6 +10,7 @@ import { register as registerEditIssue } from "./tools/edit-issue.js";
 import { register as registerAddToActiveSprint } from "./tools/add-to-active-sprint.js";
 import { register as registerListSprints } from "./tools/list-sprints.js";
 import { register as registerMoveToSprint } from "./tools/move-to-sprint.js";
+import { register as registerMoveToBoard } from "./tools/move-to-board.js";
 import { register as registerTransitionIssue } from "./tools/transition-issue.js";
 import { register as registerConvertIssueType } from "./tools/convert-issue-type.js";
 import { register as registerCreateIssue } from "./tools/create-issue.js";
@@ -58,6 +59,7 @@ export function createServer(client: AtlassianClient): McpServer {
   registerAddToActiveSprint(server, client);
   registerListSprints(server, client);
   registerMoveToSprint(server, client);
+  registerMoveToBoard(server, client);
 
   // User tools
   registerGetCurrentUser(server, client);
