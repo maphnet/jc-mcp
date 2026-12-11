@@ -8,6 +8,8 @@ import { register as registerGetAttachmentDownloadLink } from "./tools/get-attac
 import { register as registerGetTransitions } from "./tools/get-transitions.js";
 import { register as registerEditIssue } from "./tools/edit-issue.js";
 import { register as registerAddToActiveSprint } from "./tools/add-to-active-sprint.js";
+import { register as registerListSprints } from "./tools/list-sprints.js";
+import { register as registerMoveToSprint } from "./tools/move-to-sprint.js";
 import { register as registerTransitionIssue } from "./tools/transition-issue.js";
 import { register as registerConvertIssueType } from "./tools/convert-issue-type.js";
 import { register as registerCreateIssue } from "./tools/create-issue.js";
@@ -34,7 +36,7 @@ const { version } = createRequire(import.meta.url)("../package.json") as { versi
  * Builds a fresh McpServer with every jc-mcp tool bound to `client`.
  * stdio calls this once; HTTP mode calls it once per client session so
  * each session gets its own McpServer (and therefore its own elicitation
- * channel) while sharing one AtlassianClient (credentials + cached profile timezone).
+ * channel) while sharing one AtlassianClient (credentials, cached profile timezone and Sprint field id).
  */
 export function createServer(client: AtlassianClient): McpServer {
   const server = new McpServer({
@@ -54,6 +56,8 @@ export function createServer(client: AtlassianClient): McpServer {
 
   // Sprint tools
   registerAddToActiveSprint(server, client);
+  registerListSprints(server, client);
+  registerMoveToSprint(server, client);
 
   // User tools
   registerGetCurrentUser(server, client);

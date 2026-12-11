@@ -117,4 +117,39 @@ describe("AtlassianClient", () => {
     const [url] = fetchSpy.mock.calls[0];
     expect(url).toBe("https://test.atlassian.net/wiki/api/v2/pages/12345");
   });
+
+  describe("getSprintFieldId", () => {
+    const fieldsResponse = (fields: unknown) => ({ ok: true, json: async () => fields });
+    const sprintField = { id: "customfield_10020", name: "Sprint", schema: { custom: "com.pyxis.greenhopper.jira:gh-sprint" } };
+    const otherField = { id: "summary", name: "Summary", schema: { type: "string" } };
+
+    it("finds the Sprint field by schema.custom and caches it", async () => {
+      fetchSpy.mockResolvedValue(fieldsResponse([otherField, { id: "labels" }, sprintField]));
+
+      const [a, b] = await Promise.all([client.getSprintFieldId(), client.getSprintFieldId()]);
+      const c = await client.getSprintFieldId();
+
+      expect([a, b, c]).toEqual(["customfield_10020", "customfield_10020", "customfield_10020"]);
+      expect(fetchSpy).toHaveBeenCalledOnce();
+      expect(fetchSpy.mock.calls[0][0]).toBe("https://test.atlassian.net/rest/api/3/field");
+    });
+
+    it("caches null when the site has no Sprint field", async () => {
+      fetchSpy.mockResolvedValue(fieldsResponse([otherField]));
+
+      expect(await client.getSprintFieldId()).toBeNull();
+      expect(await client.getSprintFieldId()).toBeNull();
+      expect(fetchSpy).toHaveBeenCalledOnce();
+    });
+
+    it("rejects on failure without caching it", async () => {
+      fetchSpy
+        .mockResolvedValueOnce({ ok: false, status: 500, text: async () => "boom" })
+        .mockResolvedValueOnce(fieldsResponse([sprintField]));
+
+      await expect(client.getSprintFieldId()).rejects.toThrow("Jira API error 500");
+      expect(await client.getSprintFieldId()).toBe("customfield_10020");
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+  });
 });
