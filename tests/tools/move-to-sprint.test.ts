@@ -73,6 +73,7 @@ describe("jcm_moveToSprint", () => {
 
     expect(result).toMatchObject({ ok: false, keys: ["LC-1"] });
     expect(server.server.elicitInput).toHaveBeenCalledTimes(1);
+    expect(server.server.elicitInput.mock.calls[0][1]).toEqual({ relatedRequestId: 7 });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
