@@ -4,6 +4,12 @@ export interface LeanParent {
   type: string;
 }
 
+export interface LeanSprint {
+  id: number;
+  name: string;
+  state: string;
+}
+
 export interface LeanIssue {
   key: string;
   url: string;
@@ -12,6 +18,7 @@ export interface LeanIssue {
   status: string;
   type: string;
   parent: LeanParent | null;
+  sprint: LeanSprint | null;
   priority: string;
   assignee: string | null;
   reporter: { displayName: string; accountId: string } | null;

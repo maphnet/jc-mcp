@@ -68,6 +68,7 @@ describe("jcm_getIssue", () => {
     fetchSpy = vi.fn();
     vi.stubGlobal("fetch", fetchSpy);
     client = new AtlassianClient(testConfig);
+    vi.spyOn(client, "getSprintFieldId").mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -307,5 +308,75 @@ describe("jcm_getIssue", () => {
     expect(parsed.updated).toBe("");
     expect(parsed.updatedJql).toBeNull();
     expect(myselfCalls()).toBe(0);
+  });
+
+  describe("sprint", () => {
+    const SPRINT = "customfield_10020";
+    const issueWith = (value: unknown) => ({
+      ok: true,
+      json: async () => ({ key: "TEST-1", fields: { [SPRINT]: value } }),
+    });
+    const requestedFields = () => new URL(fetchSpy.mock.calls[0][0]).searchParams.get("fields")?.split(",");
+
+    it("returns the active sprint and requests the Sprint field", async () => {
+      vi.mocked(client.getSprintFieldId).mockResolvedValue(SPRINT);
+      fetchSpy.mockResolvedValueOnce(
+        issueWith([
+          { id: 10, name: "S10", state: "closed", boardId: 8 },
+          { id: 11, name: "S11", state: "active", boardId: 8, goal: "g" },
+        ])
+      );
+      const { handleGetIssue } = await import("../../src/tools/get-issue.js");
+      const parsed = JSON.parse(await handleGetIssue(client, { issueKey: "TEST-1" }));
+
+      expect(parsed.sprint).toEqual({ id: 11, name: "S11", state: "active" });
+      expect(requestedFields()).toContain(SPRINT);
+    });
+
+    it("returns the latest sprint when none is active", async () => {
+      vi.mocked(client.getSprintFieldId).mockResolvedValue(SPRINT);
+      fetchSpy.mockResolvedValueOnce(
+        issueWith([
+          { id: 12, name: "S12", state: "future" },
+          { id: 10, name: "S10", state: "closed" },
+        ])
+      );
+      const { handleGetIssue } = await import("../../src/tools/get-issue.js");
+      const parsed = JSON.parse(await handleGetIssue(client, { issueKey: "TEST-1" }));
+
+      expect(parsed.sprint).toEqual({ id: 12, name: "S12", state: "future" });
+    });
+
+    it.each([["null", null], ["empty array", []], ["missing", undefined]])(
+      "returns null when the Sprint field is %s",
+      async (_name, value) => {
+        vi.mocked(client.getSprintFieldId).mockResolvedValue(SPRINT);
+        fetchSpy.mockResolvedValueOnce(issueWith(value));
+        const { handleGetIssue } = await import("../../src/tools/get-issue.js");
+        const parsed = JSON.parse(await handleGetIssue(client, { issueKey: "TEST-1" }));
+
+        expect(parsed.sprint).toBeNull();
+      }
+    );
+
+    it("returns null and does not request the field when the site has no Sprint field", async () => {
+      fetchSpy.mockResolvedValueOnce(issueWith([{ id: 11, name: "S11", state: "active" }]));
+      const { handleGetIssue } = await import("../../src/tools/get-issue.js");
+      const parsed = JSON.parse(await handleGetIssue(client, { issueKey: "TEST-1" }));
+
+      expect(parsed.sprint).toBeNull();
+      expect(requestedFields()).not.toContain(SPRINT);
+    });
+
+    it("returns sprint null and still succeeds when the field lookup fails", async () => {
+      vi.mocked(client.getSprintFieldId).mockRejectedValue(new Error("Jira API error 403: forbidden"));
+      fetchSpy.mockResolvedValueOnce(issueWith([{ id: 11, name: "S11", state: "active" }]));
+      const { handleGetIssue } = await import("../../src/tools/get-issue.js");
+      const parsed = JSON.parse(await handleGetIssue(client, { issueKey: "TEST-1" }));
+
+      expect(parsed.key).toBe("TEST-1");
+      expect(parsed.sprint).toBeNull();
+      expect(requestedFields()).not.toContain(SPRINT);
+    });
   });
 });
