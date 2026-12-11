@@ -47,6 +47,7 @@ src/
 ├── markdown-to-adf.ts        # Markdown → ADF (Jira) & XHTML storage (Confluence) converter
 ├── types.ts              # Lean response type definitions
 ├── lean-parent.ts        # toLeanParent: Jira parent → {key, summary, type} | null (shared by getIssue/getIssues/searchIssues)
+├── sprint-boards.ts      # findSprintBoards / getActiveSprints: non-kanban boards that support sprints (scrum + team-managed "simple"), probe via /board/{id}/sprint (400 "does not support sprints" → not capable). Shared by sprint tools
 └── tools/                # One file per MCP tool (25 tools total)
     ├── get-issue.ts      # Priority 1: Jira issue read (flattened, ADF→markdown, incl. parent and browse `url`)
     ├── get-issues.ts     # Batch read ≤50 keys via one JQL search plus one fallback GET per omitted key: request order, {key, error} for keys that stay missing, `movedTo` for moved keys, capped description/last 3 comments + truncation marker
@@ -56,7 +57,7 @@ src/
     ├── edit-issue.ts     # Priority 1: Issue field update + incremental `update` ops ({ok, key})
     ├── transition-issue.ts# Priority 1: Workflow state change
     ├── convert-issue-type.ts # Priority 1: Issue type conversion via async bulk move API + queue poll ({ok, keys, issueType, parentKey})
-    ├── add-to-active-sprint.ts # Priority 2: Add issue to active scrum sprint via Agile API ({ok, key, sprintId, sprintName, boardId} | skipped | candidates)
+    ├── add-to-active-sprint.ts # Priority 2: Add issue to active sprint (scrum or team-managed board with sprints) via Agile API ({ok, key, sprintId, sprintName, boardId} | skipped | candidates)
     ├── create-issue.ts   # Priority 2: Issue creation ({key, url})
     ├── add-comment.ts    # Priority 2: Comment (markdown → ADF)
     ├── search-issues.ts  # Priority 2: JQL search (lean results incl. type + parent; zero results → jql/parse, invalid JQL throws)
