@@ -46,6 +46,17 @@ export function getActiveSprints(client: AtlassianClient, boardId: number): Prom
   return getSprints(client, boardId, "active");
 }
 
+/** Boards of the project (first page, as returned by the Agile board list). */
+export async function listProjectBoards(
+  client: AtlassianClient,
+  projectKey: string
+): Promise<(Named & { type?: string })[]> {
+  const boards = await client.jiraGet<{ values: (Named & { type?: string })[] }>("/rest/agile/1.0/board", {
+    projectKeyOrId: projectKey,
+  });
+  return boards.values;
+}
+
 /**
  * Non-kanban boards of the project that support sprints (scrum, or team-managed "simple" with sprints enabled),
  * each with its sprints in `state` (default "active").
@@ -55,11 +66,8 @@ export async function findSprintBoards(
   projectKey: string,
   state = "active"
 ): Promise<SprintBoard[]> {
-  const boards = await client.jiraGet<{ values: (Named & { type?: string })[] }>("/rest/agile/1.0/board", {
-    projectKeyOrId: projectKey,
-  });
   const result: SprintBoard[] = [];
-  for (const { id, name, type } of boards.values) {
+  for (const { id, name, type } of await listProjectBoards(client, projectKey)) {
     if (type === "kanban") continue;
     const sprints = await getSprints(client, id, state);
     if (sprints) result.push({ id, name, sprints });

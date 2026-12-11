@@ -56,6 +56,7 @@ Then restart your MCP client (Claude Code, Cursor, etc.) to pick up the new vers
 | `jcm_addToActiveSprint` | Add an issue to its project's active sprint on a scrum or team-managed board with sprints (no-op if already in one or no sprint board; returns candidates if ambiguous; pass `boardId` when several sprint boards exist) | `{ok, key, sprintId, sprintName, boardId}` or `{ok, skipped}` / `{ok: false, reason, candidates}` |
 | `jcm_listSprints` | List sprints of a project's sprint board (`projectKey`) or a `boardId`; `state` default `active,future` | `[{id, name, state, startDate?, endDate?, boardId}]` or `{ok, skipped}` / `{ok: false, reason: "multiple-scrum-boards", candidates}` |
 | `jcm_moveToSprint` | Move 1-50 issues to a sprint (`sprintId`) or to the backlog (`sprintId: "backlog"`) | `{ok, keys, sprintId}` |
+| `jcm_moveToBoard` | Move 1-50 issues between a kanban backlog and the board (`to: "board"` or `"backlog"`); pass `boardId`, or `projectKey` to find the board with a backlog (no-op if none; candidates if several) | `{ok, keys, boardId, to}`, or `{ok: false, boardId, failed: [{key, error}]}` on partial failure, or `{ok, skipped: "no-backlog"}` / `{ok: false, reason: "multiple-boards", candidates}` |
 | `jcm_createIssue` | Create a new issue | `{key, url}` |
 | `jcm_addComment` | Add a comment (plain text) | `{ok, id}` |
 | `jcm_searchIssues` | JQL search | `{total, issues: [{key, summary, status, type, parent, assignee, created, updated, updatedJql}]}` |
@@ -121,6 +122,7 @@ Set `JCM_CONFIRM_WRITES=true` to require user confirmation before every write op
 - `jcm_transitionIssue` — change workflow state
 - `jcm_addToActiveSprint` — add an issue to the active sprint
 - `jcm_moveToSprint` — move issues to a sprint or the backlog
+- `jcm_moveToBoard` — move issues between a kanban backlog and the board
 - `jcm_addComment` — add a comment
 - `jcm_createArticle` — create a Confluence page
 - `jcm_updateArticle` — update a Confluence page

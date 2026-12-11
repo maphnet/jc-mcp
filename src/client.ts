@@ -177,6 +177,17 @@ export class AtlassianClient {
     await this.rawRequest("POST", path, body);
   }
 
+  /** POST that returns the status and the parsed JSON body (null when empty or not JSON), e.g. for 204/207 endpoints. */
+  async jiraPostStatus(path: string, body: unknown): Promise<{ status: number; body: unknown }> {
+    const response = await this.rawRequest("POST", path, body);
+    const text = await response.text();
+    try {
+      return { status: response.status, body: text ? JSON.parse(text) : null };
+    } catch {
+      return { status: response.status, body: null };
+    }
+  }
+
   async jiraDelete(path: string): Promise<void> {
     await this.rawRequest("DELETE", path);
   }
