@@ -47,9 +47,9 @@ src/
 ├── markdown-to-adf.ts        # Markdown → ADF (Jira) & XHTML storage (Confluence) converter
 ├── types.ts              # Lean response type definitions
 ├── lean-parent.ts        # toLeanParent: Jira parent → {key, summary, type} | null (shared by getIssue/getIssues/searchIssues)
-├── sprint-boards.ts      # findSprintBoards / getActiveSprints: non-kanban boards that support sprints (scrum + team-managed "simple"), probe via /board/{id}/sprint (400 "does not support sprints" → not capable). Shared by sprint tools
-└── tools/                # One file per MCP tool (25 tools total)
-    ├── get-issue.ts      # Priority 1: Jira issue read (flattened, ADF→markdown, incl. parent and browse `url`)
+├── sprint-boards.ts      # getSprints(client, boardId, state) / getActiveSprints / findSprintBoards(client, projectKey, state="active"): non-kanban boards that support sprints (scrum + team-managed "simple"), probe via /board/{id}/sprint (400 "does not support sprints" → not capable). Shared by sprint tools
+└── tools/                # One file per MCP tool (27 tools total)
+    ├── get-issue.ts      # Priority 1: Jira issue read (flattened, ADF→markdown, incl. parent, sprint {id,name,state}|null and browse `url`)
     ├── get-issues.ts     # Batch read ≤50 keys via one JQL search plus one fallback GET per omitted key: request order, {key, error} for keys that stay missing, `movedTo` for moved keys, capped description/last 3 comments + truncation marker
     ├── get-issue-changelog.ts # Field-change history, oldest first, `since` filter + paging ({entries, truncated})
     ├── get-attachment-download-link.ts # On-demand temporary Jira attachment URL (no file bytes)
@@ -58,6 +58,8 @@ src/
     ├── transition-issue.ts# Priority 1: Workflow state change
     ├── convert-issue-type.ts # Priority 1: Issue type conversion via async bulk move API + queue poll ({ok, keys, issueType, parentKey})
     ├── add-to-active-sprint.ts # Priority 2: Add issue to active sprint (scrum or team-managed board with sprints) via Agile API ({ok, key, sprintId, sprintName, boardId} | skipped | candidates)
+    ├── list-sprints.ts   # Sprint: list sprints of a project's sprint board or a boardId, state default "active,future" ([{id, name, state, startDate?, endDate?, boardId}] | skipped | candidates)
+    ├── move-to-sprint.ts # Sprint: move 1-50 issues to a sprint ID or "backlog" via Agile API ({ok, keys, sprintId})
     ├── create-issue.ts   # Priority 2: Issue creation ({key, url})
     ├── add-comment.ts    # Priority 2: Comment (markdown → ADF)
     ├── search-issues.ts  # Priority 2: JQL search (lean results incl. type + parent; zero results → jql/parse, invalid JQL throws)
@@ -105,3 +107,4 @@ Required in `.env` (or shell environment):
 - **Update this file.** When adding new tools, changing the build system, or altering project structure, update the relevant sections of CLAUDE.md so future sessions stay current.
 - **Per-session servers in HTTP mode.** Never share an `McpServer` across HTTP sessions; always call `createServer(client)` per session so elicitation (`confirmWrite`) and responses stay isolated. New write tools must pass `extra.requestId` through to `confirmWrite`.
 - **Polling cursors.** `updated`/`updatedJql` on issue reads come from `AtlassianClient.toJqlDate` (`/myself` timeZone memoized for 1h, minute floor, `null` on failure and not cached). Never let a convenience field fail a core read. Consumers dedupe because JQL minute granularity makes matching at-least-once. Caveat: during the DST-end repeated hour two instants share a local minute and JQL may resolve to the later one, so consumers should use a 1h lookback then.
+- **Sprint field id.** `jcm_getIssue` reads the Sprint custom field via `AtlassianClient.getSprintFieldId` (`/rest/api/3/field`, `schema.custom = com.pyxis.greenhopper.jira:gh-sprint`; cached for the client lifetime, incl. `null` for sites without it; failures not cached). A failed lookup yields `sprint: null`, never a failed read.

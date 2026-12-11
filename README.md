@@ -46,7 +46,7 @@ Then restart your MCP client (Claude Code, Cursor, etc.) to pick up the new vers
 
 | Tool | Description | Returns |
 |------|-------------|---------|
-| `jcm_getIssue` | Read a Jira issue | Flat fields (incl. `url` browse link, `reporter` `{displayName, accountId}` or `null`, `parent` `{key, summary, type}` or `null`) + markdown description + attachments + `created`, `updated`/`updatedJql`; comments carry `id`, `authorAccountId`, `updated` |
+| `jcm_getIssue` | Read a Jira issue | Flat fields (incl. `url` browse link, `sprint` `{id, name, state}` (active, else latest) or `null`, `reporter` `{displayName, accountId}` or `null`, `parent` `{key, summary, type}` or `null`) + markdown description + attachments + `created`, `updated`/`updatedJql`; comments carry `id`, `authorAccountId`, `updated` |
 | `jcm_getIssues` | Batch-read up to 50 issues in one call (one JQL search, plus one GET per key the search omits). `fields` selects `description` / `comments` (default both); description capped at `maxDescriptionChars` (default 600), comment bodies at `maxCommentChars` (default 300), 3 most recent comments (default worst case ~75k chars for 50 keys); cut text ends with `… [truncated, N chars total]` | `[{key, summary, type, status, parent, created, description, comments: [{author, body, created}], commentsTotal?}]` in request order, duplicates collapsed; missing or forbidden key → `{key, error}`; moved/renamed key (resolved by direct GET, relies on Jira resolving old keys) → entry under the requested key plus `movedTo` (current key) |
 | `jcm_getIssueChangelog` | Field-change history, oldest first, optionally after `since` | `{entries: [{id, authorAccountId, author, created, items: [{field, from, to}]}], truncated}` |
 | `jcm_getAttachmentDownloadLink` | Resolve a temporary attachment download URL on demand | `{attachmentId, filename, url, temporary: true}` |
@@ -54,6 +54,8 @@ Then restart your MCP client (Claude Code, Cursor, etc.) to pick up the new vers
 | `jcm_editIssue` | Update issue fields and/or apply `update` ops (e.g. add fix version) | `{ok, key}` |
 | `jcm_transitionIssue` | Change workflow state | `{ok, key}` |
 | `jcm_addToActiveSprint` | Add an issue to its project's active sprint on a scrum or team-managed board with sprints (no-op if already in one or no sprint board; returns candidates if ambiguous; pass `boardId` when several sprint boards exist) | `{ok, key, sprintId, sprintName, boardId}` or `{ok, skipped}` / `{ok: false, reason, candidates}` |
+| `jcm_listSprints` | List sprints of a project's sprint board (`projectKey`) or a `boardId`; `state` default `active,future` | `[{id, name, state, startDate?, endDate?, boardId}]` or `{ok, skipped}` / `{ok: false, reason: "multiple-scrum-boards", candidates}` |
+| `jcm_moveToSprint` | Move 1-50 issues to a sprint (`sprintId`) or to the backlog (`sprintId: "backlog"`) | `{ok, keys, sprintId}` |
 | `jcm_createIssue` | Create a new issue | `{key, url}` |
 | `jcm_addComment` | Add a comment (plain text) | `{ok, id}` |
 | `jcm_searchIssues` | JQL search | `{total, issues: [{key, summary, status, type, parent, assignee, created, updated, updatedJql}]}` |
@@ -118,6 +120,7 @@ Set `JCM_CONFIRM_WRITES=true` to require user confirmation before every write op
 - `jcm_editIssue` — update issue fields or apply incremental `update` ops
 - `jcm_transitionIssue` — change workflow state
 - `jcm_addToActiveSprint` — add an issue to the active sprint
+- `jcm_moveToSprint` — move issues to a sprint or the backlog
 - `jcm_addComment` — add a comment
 - `jcm_createArticle` — create a Confluence page
 - `jcm_updateArticle` — update a Confluence page
