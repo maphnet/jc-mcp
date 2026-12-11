@@ -333,6 +333,34 @@ describe("jcm_getIssue", () => {
       expect(requestedFields()).toContain(SPRINT);
     });
 
+    it("prefers a future sprint over a closed one with a higher id", async () => {
+      vi.mocked(client.getSprintFieldId).mockResolvedValue(SPRINT);
+      fetchSpy.mockResolvedValueOnce(
+        issueWith([
+          { id: 200, name: "S200", state: "closed", completeDate: "2026-01-01T00:00:00.000Z" },
+          { id: 100, name: "S100", state: "future" },
+        ])
+      );
+      const { handleGetIssue } = await import("../../src/tools/get-issue.js");
+      const parsed = JSON.parse(await handleGetIssue(client, { issueKey: "TEST-1" }));
+
+      expect(parsed.sprint).toEqual({ id: 100, name: "S100", state: "future" });
+    });
+
+    it("picks the latest completed closed sprint by date, not id", async () => {
+      vi.mocked(client.getSprintFieldId).mockResolvedValue(SPRINT);
+      fetchSpy.mockResolvedValueOnce(
+        issueWith([
+          { id: 200, name: "S200", state: "closed", completeDate: "2026-01-01T00:00:00.000Z" },
+          { id: 100, name: "S100", state: "closed", completeDate: "2026-03-01T00:00:00.000Z" },
+        ])
+      );
+      const { handleGetIssue } = await import("../../src/tools/get-issue.js");
+      const parsed = JSON.parse(await handleGetIssue(client, { issueKey: "TEST-1" }));
+
+      expect(parsed.sprint?.id).toBe(100);
+    });
+
     it("returns the latest sprint when none is active", async () => {
       vi.mocked(client.getSprintFieldId).mockResolvedValue(SPRINT);
       fetchSpy.mockResolvedValueOnce(

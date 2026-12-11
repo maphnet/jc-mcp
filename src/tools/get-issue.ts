@@ -21,14 +21,22 @@ const ISSUE_FIELDS = [
   "attachment",
 ].join(",");
 
-/** The issue's active sprint, else the highest-id one (latest), else null. */
+/** The issue's active sprint, else a future one, else the most recently completed (id as tiebreak), else null. */
 function toLeanSprint(value: unknown): LeanSprint | null {
   // Ignore non-object entries so a malformed value can never fail the read.
   const sprints = Array.isArray(value) ? value.filter((s: any) => s && typeof s === "object" && typeof s.id === "number") : [];
   if (sprints.length === 0) return null;
+  const latest = (list: any[]) => {
+    const time = (s: any) => {
+      const t = Date.parse(s.completeDate ?? s.endDate ?? "");
+      return Number.isNaN(t) ? -Infinity : t;
+    };
+    return list.reduce((a, b) => (time(b) > time(a) || (time(b) === time(a) && b.id > a.id) ? b : a));
+  };
+  const future = sprints.filter((s: any) => s.state === "future");
   const pick =
     sprints.find((s: any) => s.state === "active") ??
-    sprints.reduce((a: any, b: any) => (b.id > a.id ? b : a));
+    (future.length ? latest(future) : latest(sprints));
   return { id: pick.id, name: pick.name ?? "", state: pick.state ?? "" };
 }
 
