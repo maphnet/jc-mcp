@@ -55,7 +55,7 @@ export async function handleAddToActiveSprint(
       });
     }
     boardId = boards[0].id;
-    sprints = boards[0].activeSprints;
+    sprints = boards[0].sprints;
   } else {
     const active = await getActiveSprints(client, boardId);
     if (active === null) {
