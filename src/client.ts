@@ -2,12 +2,14 @@ import type { Config } from "./config.js";
 import type { AttachmentDownloadLink } from "./types.js";
 
 const TZ_TTL_MS = 3_600_000;
+const SPRINT_FIELD_SCHEMA = "com.pyxis.greenhopper.jira:gh-sprint";
 
 export class AtlassianClient {
   private baseUrl: string;
   private authHeader: string;
   private tz?: Promise<string>;
   private tzExpires = 0;
+  private sprintFieldId?: Promise<string | null>;
 
   constructor(config: Config) {
     this.baseUrl = config.siteUrl;
@@ -58,6 +60,24 @@ export class AtlassianClient {
       if (this.tz === tz) this.tz = undefined;
       return null;
     }
+  }
+
+  /**
+   * Id of the Jira Software Sprint custom field, or null when the site has none.
+   * Cached for the client's lifetime (concurrent callers share one /field request).
+   * A failed lookup rejects and is not cached; callers decide whether to swallow it.
+   */
+  getSprintFieldId(): Promise<string | null> {
+    if (!this.sprintFieldId) {
+      const lookup = this.jiraGet<{ id: string; schema?: { custom?: string } }[]>("/rest/api/3/field").then(
+        (fields) => fields.find((f) => f.schema?.custom === SPRINT_FIELD_SCHEMA)?.id ?? null
+      );
+      this.sprintFieldId = lookup;
+      lookup.catch(() => {
+        if (this.sprintFieldId === lookup) this.sprintFieldId = undefined;
+      });
+    }
+    return this.sprintFieldId;
   }
 
   async jiraGetAttachmentDownloadLink(attachmentId: string): Promise<AttachmentDownloadLink> {
